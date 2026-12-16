@@ -2,23 +2,57 @@
 
 namespace App\Livewire;
 
+use Illuminate\Support\Facades\Log;
+use App\Models\Contact;
+use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 class FormContact extends Component
 {
 
-    public $name, $mail, $phone;
+    
+    #[Validate('required|min:3|max:50')]
+    public $name;
 
-    public  function  NewContact()
+    #[Validate('required|email|min:5|max:50')]
+    public $email;
+
+    #[Validate('required|min:3|max:20')]
+    public $phone;
+
+    // error and success messages
+    public $error = "";
+    public $success = "";
+
+    public  function  newContact()
     {
 
         // validation
+        $this->validate();
 
-        $this->validate([
-            "name"=> 'required|min:3|max:50',
-            "email"=> 'required|email|min:5|max:50',
-            "phone"=> 'required|min:5|max:20',
-        ]);
+        // store contact in database
+        $result = Contact::firstOrCreate(
+        [
+            'name'=> $this->name,
+            'email'=> $this->email,
+        ],
+        [
+            'phone'=> $this->phone,
+        ]
+        );
+
+        // check for sucess or error
+        if($result->wasRecentlyCreated){
+
+            // clear all public properties
+            $this->reset();
+
+            $this->success = "Contact created successfully.";
+
+        } else {
+
+            $this->error = "The contact already exists.";
+        }
     }
     public function render()
     {
